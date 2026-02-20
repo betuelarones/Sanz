@@ -1,0 +1,304 @@
+---
+import MainLayout from "../../layouts/MainLayout.astro";
+import PostCard from "../../components/PostCard.astro";
+
+// Fetch Posts
+const postsResponse = await fetch(
+  "https://panel.sanz.pe/items/post?limit=100&sort=-date_created",
+);
+const postsData = await postsResponse.json();
+const posts = postsData.data || [];
+
+// Fetch Categories
+const catsResponse = await fetch(
+  "https://panel.sanz.pe/items/post_category?limit=10&sort=-date_created",
+);
+const catsData = await catsResponse.json();
+const categories = catsData.data || [];
+
+
+const mockTags = [
+  "Negocios",
+  "Innovación",
+  "Diseño",
+  "Marketing",
+  "Tendencias",
+  "Desarrollo Web",
+];
+---
+
+<MainLayout title="Blog | Sanz">
+  <section class="section pt-0 px-20px">
+    <div class="container blog-container">
+      <!-- Main Content (75%) -->
+      <div class="blog-main">
+        <div class="post-grid">
+          {
+            posts.length > 0 ? (
+              posts.map((post) => (
+                <PostCard
+                  id={post.post_id || post.id}
+                  title={post.title}
+                  summary={post.summary}
+                  thumbnail={post.thumbnail}
+                  slug={post.slug}
+                  date={post.date_created}
+                />
+              ))
+            ) : (
+              <p class="text-muted">No se encontraron artículos.</p>
+            )
+          }
+        </div>
+
+        {
+          posts.length > 9 && (
+            <div class="pagination mt-16 text-center">
+              <button class="btn btn-outline">Cargar más artículos</button>
+            </div>
+          )
+        }
+      </div>
+
+      <!-- Sidebar (25%) -->
+      <aside class="blog-sidebar">
+        <!-- Widget: Search -->
+        <div class="widget widget-search">
+          <h3 class="widget-title">Buscar</h3>
+          <form class="search-form">
+            <input
+              type="search"
+              placeholder="Buscar artículos..."
+              class="input-field"
+            />
+            <button type="submit" class="search-btn" aria-label="Buscar">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                ><circle cx="11" cy="11" r="8"></circle><line
+                  x1="21"
+                  y1="21"
+                  x2="16.65"
+                  y2="16.65"></line></svg
+              >
+            </button>
+          </form>
+        </div>
+
+        <!-- Widget: Categories -->
+        <div class="widget widget-categories">
+          <h3 class="widget-title">Categorías</h3>
+          <ul class="category-list">
+            {
+              categories.map((cat) => (
+                <li>
+                  <a href={`/blog/categoria/${cat.slug || cat.id}`}>
+                    {cat.title || cat.name || "Categoría " + cat.id}
+                  </a>
+                  <span class="count badge">#</span>
+                </li>
+              ))
+            }
+            {
+              categories.length === 0 && (
+                <li class="text-muted text-sm">
+                  No hay categorías disponibles.
+                </li>
+              )
+            }
+          </ul>
+        </div>
+
+        <!-- Widget: Tags -->
+        <div class="widget widget-tags">
+          <h3 class="widget-title">Etiquetas Populares</h3>
+          <div class="tag-cloud">
+            {
+              mockTags.map((tag) => (
+                <a
+                  href={`/blog/etiqueta/${tag.toLowerCase()}`}
+                  class="tag-link"
+                >
+                  {tag}
+                </a>
+              ))
+            }
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+</MainLayout>
+
+<style>
+  .page-header {
+    background-color: var(--color-bg-offset);
+    padding-top: 6rem;
+    padding-bottom: 4rem;
+    margin-bottom: 4rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .text-center {
+    text-align: center;
+  }
+
+  .page-title {
+    font-size: 3rem;
+  }
+
+  .page-subtitle {
+    font-size: 1.125rem;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .pt-0 {
+    padding-top: 0;
+  }
+
+  /* 75% / 25% Layout */
+  .blog-container {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4rem;
+  }
+
+  @media (min-width: 992px) {
+    .blog-container {
+      grid-template-columns: 3fr 1fr; /* 75% - 25% */
+      align-items: flex-start;
+    }
+  }
+
+  /* Grid for posts in Main */
+  .post-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 2rem;
+  }
+
+  @media (min-width: 768px) {
+    .post-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  /* Sidebar styling */
+  .blog-sidebar {
+    position: sticky;
+    top: 100px;
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+  }
+
+  .widget-title {
+    font-size: 1.125rem;
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--color-bg-offset);
+  }
+
+  /* Search form */
+  .search-form {
+    position: relative;
+    display: flex;
+  }
+
+  .input-field {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    padding-right: 3rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-white);
+    outline: none;
+    transition: all 0.2s;
+  }
+
+  .input-field:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-accent-light);
+  }
+
+  .search-btn {
+    position: absolute;
+    right: 0.5rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--color-text-muted);
+    padding: 0.5rem;
+  }
+
+  .search-btn:hover {
+    color: var(--color-accent);
+  }
+
+  /* Category List */
+  .category-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .category-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed var(--color-border);
+  }
+
+  .category-list li:last-child {
+    border-bottom: none;
+  }
+
+  .category-list a {
+    color: var(--color-text-muted);
+    font-weight: 500;
+  }
+
+  .category-list a:hover {
+    color: var(--color-accent);
+  }
+
+  .count {
+    font-size: 0.75rem;
+  }
+
+  /* Tag Cloud */
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .tag-link {
+    display: inline-block;
+    padding: 0.4rem 0.8rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-bg-offset);
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+
+  .tag-link:hover {
+    background-color: var(--color-accent);
+    color: var(--color-white);
+  }
+
+  .mt-16 {
+    margin-top: 4rem;
+  }
+</style>

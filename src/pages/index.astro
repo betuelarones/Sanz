@@ -1,0 +1,582 @@
+---
+import MainLayout from "../layouts/MainLayout.astro";
+import PostCard from "../components/PostCard.astro";
+import ProductCard from "../components/ProductCard.astro";
+
+// Fetch Latest Posts
+const postsResponse = await fetch(
+  "https://panel.sanz.pe/items/post?limit=3&sort=-date_created",
+);
+const postsData = await postsResponse.json();
+const latestPosts = postsData.data || [];
+
+// Fetch Featured Products
+const productsResponse = await fetch(
+  "https://panel.sanz.pe/items/store_product?limit=4&sort=-date_created",
+);
+const productsData = await productsResponse.json();
+const featuredProducts = productsData.data || [];
+
+// Fetch Categories for highlight
+const categoriesResponse = await fetch(
+  "https://panel.sanz.pe/items/store_product_category?limit=4&sort=-date_created",
+);
+const categoriesData = await categoriesResponse.json();
+const categories = categoriesData.data || [];
+---
+
+<MainLayout title="Sanz - Premium Corporate & E-Commerce">
+  <!-- Hero Section -->
+  <section class="hero section">
+    <div class="container grid-container">
+      <div class="hero-image-wrapper">
+        <img
+          src="https://images.unsplash.com/photo-1497215728101-856f4ea42174?q=80&w=1470&auto=format&fit=crop"
+          alt="Premium Office Workspace"
+          class="hero-image"
+        />
+      </div>
+      <div class="hero-content">
+        <span class="badge mb-4">Soluciones Premium</span>
+        <h1 class="hero-title">
+          Diseño web <span class="highlight">profesional</span> para marcas que inspiran.
+        </h1>
+        <p class="hero-subtitle text-muted">
+          Combinamos estética minimalista, tecnología moderna y experiencia de
+          usuario excepcional para elevar la presencia digital de tu negocio.
+        </p>
+        <div class="hero-actions">
+          <a href="/tienda" class="btn btn-primary">Explorar Tienda</a>
+          <a href="/nosotros" class="btn btn-outline">Nuestra Filosofía</a>
+        </div>
+
+        <div class="trust-indicators">
+          <span class="trust-item"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="mr-1"><polyline points="20 6 9 17 4 12"></polyline></svg
+            > +500 Clientes Satisfechos</span
+          >
+          <span class="trust-item"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="mr-1"><polyline points="20 6 9 17 4 12"></polyline></svg
+            > Soporte 24/7</span
+          >
+          <span class="trust-item"
+            ><svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              class="mr-1"><polyline points="20 6 9 17 4 12"></polyline></svg
+            > Envíos Seguros</span
+          >
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Categories Highlight Section -->
+  <section class="section pt-0 pb-12">
+    <div class="container">
+      <div class="category-grid">
+        {
+          categories.map((cat: any) => (
+            <a href={`/tienda`} class="category-card group">
+              <div class="cat-content">
+                <h3>{cat.title || cat.name || `Categoría ${cat.id}`}</h3>
+                <span class="cat-link text-sm">Ver más →</span>
+              </div>
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature/Values Section -->
+  <section class="section bg-offset text-center">
+    <div class="container">
+      <div class="section-header justify-center mb-12">
+        <h2 class="mx-auto" style="margin-left:auto; margin-right:auto;">
+          Por qué elegir nuestra firma
+        </h2>
+      </div>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="icon-wrapper mx-auto mb-4">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              ><polygon
+                points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
+              ></polygon></svg
+            >
+          </div>
+          <h3>Calidad Premium</h3>
+          <p class="text-muted text-sm mt-2">
+            Seleccionamos cuidadosamente cada elemento para garantizar la más
+            alta durabilidad y estética.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="icon-wrapper mx-auto mb-4">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              ><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
+              ></path></svg
+            >
+          </div>
+          <h3>Compra Segura</h3>
+          <p class="text-muted text-sm mt-2">
+            Pasarelas encriptadas y protección total de datos en todas tus
+            transacciones.
+          </p>
+        </div>
+        <div class="feature-card">
+          <div class="icon-wrapper mx-auto mb-4">
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              ><circle cx="12" cy="12" r="10"></circle><polyline
+                points="12 6 12 12 16 14"></polyline></svg
+            >
+          </div>
+          <h3>Entregas Rápidas</h3>
+          <p class="text-muted text-sm mt-2">
+            Logística optimizada para que recibas tus pedidos en tiempo récord.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Featured Products Section -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Productos Destacados</h2>
+        <a href="/tienda" class="view-all">
+          Ver todo el catálogo
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            ><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg
+          >
+        </a>
+      </div>
+
+      <div class="product-grid">
+        {
+          featuredProducts.map((product) => (
+            <ProductCard
+              id={product.store_product_id || product.id}
+              title={product.title}
+              price={product.price}
+              thumbnail={product.thumbnail}
+              slug={product.slug}
+            />
+          ))
+        }
+        {
+          featuredProducts.length === 0 && (
+            <p class="text-muted text-center grid-span-full">
+              No hay productos destacados por el momento.
+            </p>
+          )
+        }
+      </div>
+    </div>
+  </section>
+
+  <!-- Latest Articles Section -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <h2>Últimos Artículos</h2>
+        <a href="/blog" class="view-all">
+          Ir al Blog
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            ><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg
+          >
+        </a>
+      </div>
+
+      <div class="post-grid">
+        {
+          latestPosts.map((post) => (
+            <PostCard
+              id={post.post_id || post.id}
+              title={post.title}
+              summary={post.summary}
+              thumbnail={post.thumbnail}
+              slug={post.slug}
+              date={post.date_created}
+            />
+          ))
+        }
+        {
+          latestPosts.length === 0 && (
+            <p class="text-muted text-center grid-span-full">
+              No hay publicaciones recientes.
+            </p>
+          )
+        }
+      </div>
+    </div>
+  </section>
+</MainLayout>
+
+<style>
+  /* Hero Section */
+  .hero {
+    padding-top: 4rem;
+    padding-bottom: 6rem;
+  }
+
+  .grid-container {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 4rem;
+    align-items: center;
+  }
+
+  @media (min-width: 992px) {
+    .grid-container {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .hero-image-wrapper {
+    order: 2;
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    box-shadow: var(
+      --shadow-xl,
+      0 20px 25px -5px rgb(0 0 0 / 0.1),
+      0 8px 10px -6px rgb(0 0 0 / 0.1)
+    );
+  }
+
+  @media (min-width: 992px) {
+    .hero-image-wrapper {
+      order: 1; /* Imagen a la izquierda según prompt */
+    }
+    .hero-content {
+      order: 2; /* Texto a la derecha */
+      padding-left: 2rem;
+    }
+  }
+
+  .hero-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    aspect-ratio: 4 / 3;
+  }
+
+  .hero-title {
+    font-size: 3.5rem;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+  }
+
+  .highlight {
+    color: var(--color-accent);
+  }
+
+  .hero-subtitle {
+    font-size: 1.125rem;
+    margin-bottom: 2.5rem;
+    max-width: 500px;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 2rem;
+  }
+
+  .trust-indicators {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+  }
+
+  @media (min-width: 640px) {
+    .trust-indicators {
+      flex-direction: row;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+    }
+  }
+
+  .trust-item {
+    display: flex;
+    align-items: center;
+  }
+
+  /* Section Headers */
+  .section-header {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  @media (min-width: 640px) {
+    .section-header {
+      flex-direction: row;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 3rem;
+    }
+  }
+
+  .section-header h2 {
+    margin-bottom: 0;
+  }
+
+  .view-all {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 500;
+    color: var(--color-text-muted);
+  }
+
+  .view-all:hover {
+    color: var(--color-accent);
+  }
+
+  .view-all svg {
+    transition: transform 0.2s;
+  }
+
+  .view-all:hover svg {
+    transform: translateX(4px);
+  }
+
+  /* Grids */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 2rem;
+  }
+
+  @media (min-width: 640px) {
+    .product-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .product-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .post-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 2rem;
+  }
+
+  @media (min-width: 768px) {
+    .post-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .post-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .bg-offset {
+    background-color: var(--color-bg-offset);
+  }
+
+  .grid-span-full {
+    grid-column: 1 / -1;
+  }
+
+  /* Features Grid */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 3rem;
+  }
+
+  @media (min-width: 768px) {
+    .features-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .feature-card {
+    padding: 2rem;
+    background: var(--color-white);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.2s;
+  }
+
+  .feature-card:hover {
+    transform: translateY(-5px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .icon-wrapper {
+    width: 60px;
+    height: 60px;
+    background-color: var(--color-bg-offset);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-accent);
+  }
+
+  /* Category Grid */
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 1rem;
+  }
+
+  @media (min-width: 480px) {
+    .category-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 768px) {
+    .category-grid {
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.5rem;
+    }
+  }
+
+  .category-card {
+    position: relative;
+    padding: 2rem;
+    background-color: var(--color-bg-offset);
+    border-radius: var(--radius-md);
+    text-align: center;
+    transition: all 0.3s;
+    border: 1px solid var(--color-border);
+  }
+
+  .category-card:hover {
+    background-color: var(--color-text-main);
+    color: var(--color-white);
+  }
+
+  .category-card:hover .cat-link {
+    color: var(--color-white);
+  }
+
+  .cat-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+    color: var(--color-accent);
+    font-weight: 500;
+  }
+
+  /* Misc */
+  .mt-8 {
+    margin-top: 2rem;
+  }
+  .mb-12 {
+    margin-bottom: 3rem;
+  }
+  .pt-6 {
+    padding-top: 1.5rem;
+  }
+  .pb-12 {
+    padding-bottom: 3rem;
+  }
+  .mx-auto {
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .border-t {
+    border-top: 1px solid var(--color-border);
+  }
+  .font-sm {
+    font-size: 0.875rem;
+  }
+  .mr-4 {
+    margin-right: 1rem;
+  }
+  .text-sm {
+    font-size: 0.875rem;
+  }
+</style>

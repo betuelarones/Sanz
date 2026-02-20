@@ -1,0 +1,349 @@
+---
+import MainLayout from "../../layouts/MainLayout.astro";
+import PostCard from "../../components/PostCard.astro";
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const res = await fetch(
+    "https://panel.sanz.pe/items/post?limit=100&sort=-date_created",
+  );
+  const data = await res.json();
+  const posts = data.data || [];
+
+  return posts.flatMap((post) => {
+    const props = {
+      postId: post.post_id || post.id,
+      listData: post,
+    };
+    const paths = [{ params: { id: props.postId.toString() }, props }];
+    if (post.slug) {
+      paths.push({ params: { id: post.slug.toString() }, props });
+    }
+    return paths;
+  });
+}
+
+const { postId, listData } = Astro.props;
+if (!postId) return Astro.redirect("/404");
+
+// Fetch full post detail
+const postRes = await fetch(`https://panel.sanz.pe/items/post/${postId}`);
+const postData = await postRes.json();
+const post = postData.data || listData;
+
+// Fetch categories for post
+const catRes = await fetch(
+  `https://panel.sanz.pe/items/post_post_category?fields[]=post_category_post_category_id.*&filter[_and][0][post_post_id]=${postId}`,
+);
+const catData = await catRes.json();
+const postCategories = (catData.data || [])
+  .map((c: any) => c.post_category_post_category_id)
+  .filter(Boolean);
+
+// Fetch tags for post
+const tagRes = await fetch(
+  `https://panel.sanz.pe/items/post_post_tag?fields[]=post_tag_post_tag_id.*&filter[_and][0][post_post_id]=${postId}`,
+);
+const tagData = await tagRes.json();
+const postTags = (tagData.data || [])
+  .map((t: any) => t.post_tag_post_tag_id)
+  .filter(Boolean);
+
+// Fetch related posts (mock context)
+const relatedRes = await fetch(
+  "https://panel.sanz.pe/items/post?limit=4&sort=-date_created",
+);
+const relatedData = await relatedRes.json();
+const relatedPosts = (relatedData.data || [])
+  .filter((p: any) => (p.post_id || p.id) != postId)
+  .slice(0, 3);
+
+const imageUrl = post.thumbnail
+  ? `https://panel.sanz.pe/assets/${post.thumbnail}`
+  : "/placeholder-hero.jpg";
+
+const formattedDate = new Date(post.date_created).toLocaleDateString("es-ES", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
+---
+
+<MainLayout title={`${post.title} | Sanz Blog`}>
+  <article class="post-detail">
+    <!-- Hero Image Full Width -->
+    <div class="post-hero">
+      <img src={imageUrl} alt={post.title} class="hero-image" />
+    </div>
+
+    <!-- Centered Editorial Content -->
+    <div class="container blog-content-container wrapper">
+      <header class="post-header">
+        <div class="post-meta text-muted">
+          <span>{formattedDate}</span>
+          <span class="separator">&bull;</span>
+          <span
+            >Categorías: {
+              postCategories.length > 0
+                ? postCategories
+                    .map(
+                      (c: any) =>
+                        c.category || c.title || `Cat ${c.post_category_id}`,
+                    )
+                    .join(", ")
+                : "General"
+            }</span
+          >
+        </div>
+
+        <h1 class="post-title-main">{post.title}</h1>
+
+        {post.summary && <p class="post-lead">{post.summary}</p>}
+      </header>
+
+      <div class="post-body">
+        <!-- Render HTML directly since Directus usually returns WYSIWYG HTML -->
+        <Fragment
+          set:html={post.content || "<p>Contenido no disponible.</p>"}
+        />
+      </div>
+
+      <footer class="post-footer">
+        <div class="share-actions">
+          <div class="tags-list">
+            {
+              postTags.length > 0 && (
+                <span class="font-medium mr-2">Etiquetas:</span>
+              )
+            }
+            {
+              postTags.map((t: any) => (
+                <span class="badge text-sm mr-2">
+                  {t.tag || t.title || `Tag ${t.post_tag_id}`}
+                </span>
+              ))
+            }
+          </div>
+          <div class="social-links">
+            <span class="font-medium">Compartir:</span>
+            <button
+              class="btn btn-outline btn-icon"
+              aria-label="Compartir en Twitter">𝕏</button
+            >
+            <button
+              class="btn btn-outline btn-icon"
+              aria-label="Compartir en LinkedIn">in</button
+            >
+            <button class="btn btn-outline btn-icon" aria-label="Copiar Enlace"
+              >🔗</button
+            >
+          </div>
+        </div>
+      </footer>
+    </div>
+  </article>
+
+  <!-- Related Posts Section -->
+  <section class="section bg-offset">
+    <div class="container container-md">
+      <h2 class="section-title text-center mb-12">Artículos Relacionados</h2>
+
+      <div class="related-grid">
+        {
+          relatedPosts.map((related) => (
+            <PostCard
+              id={related.post_id || related.id}
+              title={related.title}
+              summary={related.summary}
+              thumbnail={related.thumbnail}
+              slug={related.slug}
+              date={related.date_created}
+            />
+          ))
+        }
+        {
+          relatedPosts.length === 0 && (
+            <p class="text-muted text-center grid-span-full">
+              No hay artículos relacionados.
+            </p>
+          )
+        }
+      </div>
+    </div>
+  </section>
+</MainLayout>
+
+<style is:global>
+  /* Editorial Layout */
+  .blog-content-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+    position: relative;
+    top: -4rem; /* Overlap the image slightly for a premium feel */
+    background: var(--color-white);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding-top: 3rem;
+  }
+
+  .post-hero {
+    width: 100%;
+    height: 60vh;
+    min-height: 400px;
+    background-color: var(--color-bg-offset);
+    position: relative;
+  }
+
+  .post-hero .hero-image {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Header Metadata */
+  .post-header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  .post-meta {
+    font-size: 0.95rem;
+    margin-bottom: 1rem;
+    font-weight: 500;
+  }
+
+  .author-name {
+    color: var(--color-text-main);
+  }
+
+  .separator {
+    margin: 0 0.5rem;
+    color: var(--color-border);
+  }
+
+  .post-title-main {
+    font-size: 3rem;
+    line-height: 1.1;
+    margin-bottom: 1.5rem;
+    letter-spacing: -0.02em;
+  }
+
+  .post-lead {
+    font-size: 1.25rem;
+    color: var(--color-text-muted);
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  /* Body Content Styles */
+  .post-body {
+    font-size: 1.125rem;
+    line-height: 1.8;
+    color: var(--color-text-main);
+  }
+
+  .post-body p {
+    margin-bottom: 1.5rem;
+  }
+
+  .post-body h2 {
+    font-size: 2rem;
+    margin-top: 3rem;
+    margin-bottom: 1rem;
+  }
+
+  .post-body h3 {
+    font-size: 1.5rem;
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .post-body ul,
+  .post-body ol {
+    margin-bottom: 1.5rem;
+    padding-left: 2rem;
+  }
+
+  .post-body li {
+    margin-bottom: 0.5rem;
+  }
+
+  .post-body img {
+    border-radius: var(--radius-md);
+    margin: 2rem 0;
+  }
+
+  .post-body blockquote {
+    border-left: 4px solid var(--color-accent);
+    padding-left: 1.5rem;
+    font-style: italic;
+    font-size: 1.25rem;
+    margin: 2rem 0;
+    color: var(--color-text-muted);
+  }
+
+  /* Footer & Share */
+  .post-footer {
+    margin-top: 4rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--color-border);
+  }
+
+  .share-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .font-medium {
+    font-weight: 500;
+  }
+
+  .social-links {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .btn-icon {
+    padding: 0.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+  }
+
+  /* Related Grid */
+  .bg-offset {
+    background-color: var(--color-bg-offset);
+  }
+
+  .container-md {
+    max-width: 1000px;
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 2rem;
+  }
+
+  @media (min-width: 768px) {
+    .related-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .mb-12 {
+    margin-bottom: 3rem;
+  }
+  .text-center {
+    text-align: center;
+  }
+  .grid-span-full {
+    grid-column: 1 / -1;
+  }
+</style>

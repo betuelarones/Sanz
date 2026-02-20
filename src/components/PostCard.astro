@@ -1,0 +1,148 @@
+---
+export interface Props {
+  title: string;
+  summary: string;
+  thumbnail: string | null;
+  slug: string | null;
+  id: number;
+  date: string;
+}
+
+const { title, summary, thumbnail, slug, id, date } = Astro.props;
+const imageUrl = thumbnail
+  ? `https://panel.sanz.pe/assets/${thumbnail}`
+  : "/placeholder-post.jpg";
+
+const postUrl = slug ? `/blog/${slug}` : `/blog/${id}`;
+const formattedDate = new Date(date).toLocaleDateString("es-ES", {
+  year: "numeric",
+  month: "long",
+  day: "numeric",
+});
+---
+
+<article class="card post-card">
+  <a href={postUrl} class="post-card-img-link">
+    <div class="img-wrapper">
+      <img src={imageUrl} alt={title} loading="lazy" />
+    </div>
+  </a>
+  <div class="post-card-content">
+    <p class="post-date text-sm text-muted">{formattedDate}</p>
+    <h3 class="post-title">
+      <a href={postUrl}>{title}</a>
+    </h3>
+    <p class="post-excerpt text-muted line-clamp-3">
+      {summary || "Sin descripción disponible."}
+    </p>
+    <a href={postUrl} class="read-more">
+      Leer artículo
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        ><path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path></svg
+      >
+    </a>
+  </div>
+</article>
+
+<style>
+  .post-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .img-wrapper {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    background-color: var(--color-bg-offset);
+  }
+
+  .img-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+  }
+
+  .post-card:hover .img-wrapper img {
+    transform: scale(1.05);
+  }
+
+  .post-card-content {
+    padding: 1.5rem;
+    flex-grow: 1;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .post-date {
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+  }
+
+  .post-title {
+    font-size: 1.25rem;
+    margin-bottom: 0.75rem;
+    line-height: 1.4;
+  }
+
+  .post-title a {
+    color: var(--color-text-main);
+  }
+
+  .post-title a:hover {
+    color: var(--color-accent);
+  }
+
+  .post-excerpt {
+    margin-bottom: 1.5rem;
+    flex-grow: 1;
+    font-size: 0.95rem;
+  }
+
+  .line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .read-more {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    color: var(--color-accent);
+    font-size: 0.9rem;
+    margin-top: auto;
+  }
+
+  .read-more:hover {
+    color: var(--color-accent-hover);
+  }
+
+  .read-more svg {
+    transition: transform 0.2s;
+  }
+
+  .read-more:hover svg {
+    transform: translateX(4px);
+  }
+
+  .text-sm {
+    font-size: 0.875rem;
+  }
+  .text-muted {
+    color: var(--color-text-muted);
+  }
+</style>

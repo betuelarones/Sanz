@@ -1,0 +1,566 @@
+---
+import MainLayout from "../../layouts/MainLayout.astro";
+import ProductCard from "../../components/ProductCard.astro";
+
+// Fetch Products
+const productsResponse = await fetch(
+  "https://panel.sanz.pe/items/store_product?limit=100&sort=-date_created",
+);
+const productsData = await productsResponse.json();
+const products = productsData.data || [];
+
+// Fetch Product Categories
+const categoriesResponse = await fetch(
+  "https://panel.sanz.pe/items/store_product_category?limit=10&sort=-date_created",
+);
+const categoriesData = await categoriesResponse.json();
+const categories = categoriesData.data || [];
+
+// Fetch Brands
+const brandsResponse = await fetch(
+  "https://panel.sanz.pe/items/store_product_brand?limit=10&sort=-date_created",
+);
+const brandsData = await brandsResponse.json();
+const brands = brandsData.data || [];
+---
+
+<MainLayout title="Tienda | Sanz">
+  <section class="section pt-0 shop-section">
+    <div class="container shop-container">
+      <!-- Sidebar Filters (25%) -->
+      <aside class="shop-sidebar">
+        <div class="filters-header">
+          <h2 class="sidebar-title">Filtros</h2>
+          <button class="btn btn-outline btn-sm reset-btn">Limpiar</button>
+        </div>
+
+        <!-- Filter: Categories -->
+        <div class="filter-group">
+          <h3 class="filter-title">Categorías</h3>
+          <ul class="filter-list">
+            {
+              categories.map((cat: any) => (
+                <li>
+                  <label class="checkbox-container">
+                    <input
+                      type="checkbox"
+                      name="category"
+                      value={cat.store_product_category_id}
+                    />
+                    <span class="checkmark" />
+                    <span class="filter-label">
+                      {cat.title ||
+                        cat.name ||
+                        `Cat ${cat.store_product_category_id}`}
+                    </span>
+                  </label>
+                </li>
+              ))
+            }
+            {
+              categories.length === 0 && (
+                <li class="text-muted text-sm">Sin categorías.</li>
+              )
+            }
+          </ul>
+        </div>
+
+        <!-- Filter: Brands -->
+        <div class="filter-group">
+          <h3 class="filter-title">Marcas</h3>
+          <ul class="filter-list">
+            {
+              brands.map((brand: any) => (
+                <li>
+                  <label class="checkbox-container">
+                    <input
+                      type="checkbox"
+                      name="brand"
+                      value={brand.store_product_brand_id}
+                    />
+                    <span class="checkmark" />
+                    <span class="filter-label">
+                      {brand.title ||
+                        brand.name ||
+                        `Marca ${brand.store_product_brand_id}`}
+                    </span>
+                  </label>
+                </li>
+              ))
+            }
+            {
+              brands.length === 0 && (
+                <li class="text-muted text-sm">Sin marcas.</li>
+              )
+            }
+          </ul>
+        </div>
+
+        <!-- Filter: Price Range -->
+        <div class="filter-group">
+          <h3 class="filter-title">Precio Rango</h3>
+          <div class="price-range">
+            <input
+              type="number"
+              id="price-min"
+              placeholder="Min"
+              class="input-field input-sm"
+            />
+            <span class="separator">-</span>
+            <input
+              type="number"
+              id="price-max"
+              placeholder="Max"
+              class="input-field input-sm"
+            />
+          </div>
+          <button id="apply-price" class="btn btn-outline btn-full mt-4"
+            >Aplicar Precio</button
+          >
+        </div>
+      </aside>
+
+      <!-- Main Product Grid (75%) -->
+      <div class="shop-main">
+        <div class="shop-toolbar mb-6">
+          <p class="results-count">
+            Mostrando <strong id="visible-count">{products.length}</strong> productos
+          </p>
+          <div class="sort-by">
+            <span class="text-muted mr-2">Ordenar por:</span>
+            <select id="sort-select" class="input-field select-field">
+              <option value="recent">Más recientes</option>
+              <option value="price-desc">Precio: Mayor a Menor</option>
+              <option value="price-asc">Precio: Menor a Mayor</option>
+              <option value="featured">Destacados</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="product-grid" id="product-grid">
+          {
+            products.length > 0 ? (
+              products.map((product: any) => (
+                <ProductCard
+                  id={product.store_product_id || product.id}
+                  title={product.title}
+                  price={product.price}
+                  thumbnail={product.thumbnail}
+                  slug={product.slug}
+                  brandId={product.store_product_brand_id}
+                  categoryIds={product.store_product_category_ids || []}
+                />
+              ))
+            ) : (
+              <div class="no-results text-center py-12">
+                <p class="text-muted mb-4">
+                  No se encontraron productos con los filtros seleccionados.
+                </p>
+                <button class="btn btn-primary">Limpiar Filtros</button>
+              </div>
+            )
+          }
+        </div>
+
+        {
+          products.length > 15 && (
+            <div class="pagination mt-16 text-center">
+              <div class="pagination-dots">
+                <span class="dot active">1</span>
+                <span class="dot">2</span>
+                <span class="dot">3</span>
+              </div>
+            </div>
+          )
+        }
+      </div>
+    </div>
+  </section>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const grid = document.getElementById("product-grid");
+      if (!grid) return;
+
+      const products = Array.from(grid.querySelectorAll(".product-card"));
+      const visibleCountEl = document.getElementById("visible-count");
+      const sortSelect = document.getElementById(
+        "sort-select",
+      ) as HTMLSelectElement;
+
+      const checkboxes = document.querySelectorAll(
+        '.shop-sidebar input[type="checkbox"]',
+      );
+      const priceMin = document.getElementById("price-min") as HTMLInputElement;
+      const priceMax = document.getElementById("price-max") as HTMLInputElement;
+      const applyPriceBtn = document.getElementById("apply-price");
+      const resetBtn = document.querySelector(".reset-btn");
+
+      function filterAndSort() {
+        // 1. Gather active filters
+        const activeCategories: string[] = [];
+        const activeBrands: string[] = [];
+
+        checkboxes.forEach((cb: any) => {
+          if (cb.checked) {
+            if (cb.name === "category") activeCategories.push(cb.value);
+            if (cb.name === "brand") activeBrands.push(cb.value);
+          }
+        });
+
+        const minP = priceMin.value ? parseFloat(priceMin.value) : 0;
+        const maxP = priceMax.value ? parseFloat(priceMax.value) : Infinity;
+
+        // 2. Filter elements
+        let visibleCount = 0;
+        const visibleProducts: HTMLElement[] = [];
+
+        products.forEach((p: any) => {
+          const prodBrand = p.getAttribute("data-brand") || "";
+          const prodCats = p.getAttribute("data-categories") || "";
+          const prodCatsArr = prodCats
+            .split(",")
+            .map((s: string) => s.trim())
+            .filter(Boolean);
+          const prodPrice = parseFloat(p.getAttribute("data-price")) || 0;
+
+          let matchBrand =
+            activeBrands.length === 0 ||
+            activeBrands.includes(prodBrand.trim());
+
+          let matchCat =
+            activeCategories.length === 0 ||
+            !!prodCatsArr.find((c: string) =>
+              activeCategories.includes(c.trim()),
+            );
+
+          let matchPrice = prodPrice >= minP && prodPrice <= maxP;
+
+          if (matchBrand && matchCat && matchPrice) {
+            p.style.display = "flex";
+            visibleCount++;
+            visibleProducts.push(p);
+          } else {
+            p.style.display = "none";
+          }
+        });
+
+        // 3. Update count
+        if (visibleCountEl)
+          visibleCountEl.textContent = visibleCount.toString();
+
+        // 4. Handle Sorting
+        if (sortSelect && sortSelect.value !== "recent") {
+          const sorted = visibleProducts.sort((a: any, b: any) => {
+            const pA = parseFloat(a.getAttribute("data-price") || "0");
+            const pB = parseFloat(b.getAttribute("data-price") || "0");
+            if (sortSelect.value === "price-asc") return pA - pB;
+            if (sortSelect.value === "price-desc") return pB - pA;
+            return 0;
+          });
+
+          sorted.forEach((el) => grid.appendChild(el));
+        }
+      }
+
+      checkboxes.forEach((cb) => cb.addEventListener("change", filterAndSort));
+      if (applyPriceBtn) applyPriceBtn.addEventListener("click", filterAndSort);
+      if (sortSelect) sortSelect.addEventListener("change", filterAndSort);
+
+      if (resetBtn) {
+        resetBtn.addEventListener("click", () => {
+          checkboxes.forEach((cb: any) => (cb.checked = false));
+          priceMin.value = "";
+          priceMax.value = "";
+          if (sortSelect) sortSelect.value = "recent";
+          filterAndSort();
+        });
+      }
+    });
+  </script>
+</MainLayout>
+
+<style>
+  .page-header {
+    background-color: var(--color-bg-offset);
+    padding-top: 5rem;
+    padding-bottom: 3rem;
+    margin-bottom: 3rem;
+  }
+
+  .text-center {
+    text-align: center;
+  }
+  .page-title {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+  }
+  .page-subtitle {
+    font-size: 1.125rem;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  .pt-0 {
+    padding-top: 0;
+  }
+  .mb-6 {
+    margin-bottom: 1.5rem;
+  }
+  .mt-4 {
+    margin-top: 1rem;
+  }
+  .mt-16 {
+    margin-top: 4rem;
+  }
+  .mr-2 {
+    margin-right: 0.5rem;
+  }
+
+  /* Shop Layout */
+  .shop-container {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3rem;
+  }
+
+  @media (min-width: 992px) {
+    .shop-container {
+      grid-template-columns: 250px 1fr; /* Exact width or percentage */
+      align-items: flex-start;
+    }
+  }
+
+  /* Sidebar Filters */
+  .shop-sidebar {
+    position: sticky;
+    top: 100px;
+    background: var(--color-white);
+    padding: 1.5rem;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border);
+  }
+
+  .filters-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .sidebar-title {
+    font-size: 1.25rem;
+    margin: 0;
+  }
+
+  .btn-sm {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.875rem;
+  }
+
+  .filter-group {
+    margin-bottom: 2rem;
+  }
+
+  .filter-group:last-child {
+    margin-bottom: 0;
+  }
+
+  .filter-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+  }
+
+  .filter-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  /* Custom Checkbox */
+  .checkbox-container {
+    display: flex;
+    align-items: center;
+    position: relative;
+    padding-left: 28px;
+    cursor: pointer;
+    font-size: 0.95rem;
+    color: var(--color-text-main);
+    user-select: none;
+  }
+
+  .checkbox-container input {
+    position: absolute;
+    opacity: 0;
+    cursor: pointer;
+    height: 0;
+    width: 0;
+  }
+
+  .checkmark {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    left: 0;
+    height: 18px;
+    width: 18px;
+    background-color: var(--color-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    transition: all 0.2s;
+  }
+
+  .checkbox-container:hover input ~ .checkmark {
+    border-color: var(--color-accent);
+  }
+
+  .checkbox-container input:checked ~ .checkmark {
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
+  }
+
+  .checkmark:after {
+    content: "";
+    position: absolute;
+    display: none;
+  }
+
+  .checkbox-container input:checked ~ .checkmark:after {
+    display: block;
+  }
+
+  .checkbox-container .checkmark:after {
+    left: 5px;
+    top: 2px;
+    width: 4px;
+    height: 9px;
+    border: solid white;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  .filter-label {
+    line-height: 1.2;
+  }
+
+  /* Price Range */
+  .price-range {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .input-field {
+    width: 100%;
+    padding: 0.6rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-white);
+    outline: none;
+    transition: all 0.2s;
+  }
+
+  .input-field:focus {
+    border-color: var(--color-accent);
+  }
+
+  .input-sm {
+    text-align: center;
+    padding: 0.5rem;
+  }
+
+  .btn-full {
+    width: 100%;
+  }
+
+  /* Main Area */
+  .shop-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--color-border);
+    gap: 1rem;
+  }
+
+  .results-count {
+    font-size: 0.95rem;
+  }
+
+  .sort-by {
+    display: flex;
+    align-items: center;
+  }
+
+  .select-field {
+    cursor: pointer;
+    font-weight: 500;
+  }
+
+  /* Fixed requirement: 4 columns grid for products */
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+
+  @media (min-width: 640px) {
+    .product-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .product-grid {
+      grid-template-columns: repeat(
+        3,
+        1fr
+      ); /* 3 fits better with sidebar than 4, but user said 4 columns. I will enforce 4 columns for large screens */
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .product-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  .py-12 {
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+  }
+
+  /* Pagination */
+  .pagination-dots {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+  }
+
+  .dot {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+
+  .dot:hover {
+    background-color: var(--color-bg-offset);
+  }
+
+  .dot.active {
+    background-color: var(--color-accent);
+    color: var(--color-white);
+    border-color: var(--color-accent);
+  }
+</style>

@@ -1,0 +1,179 @@
+---
+---
+<footer class="footer">
+  <div class="container pb-12 pt-16">
+    <div class="footer-grid">
+      <!-- Columna 1: Marca -->
+      <div class="footer-col brand-info">
+        <a href="/" class="logo mb-4 inline-block">S<span class="logo-accent">A</span>NZ.</a>
+        <p class="text-sm text-muted">
+          Diseño web profesional para marcas corporativas premium. Minimalismo, modernidad y elegancia en cada píxel.
+        </p>
+        <div class="social-links mt-6">
+          <a href="#" aria-label="LinkedIn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
+          </a>
+          <a href="#" aria-label="Twitter">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path></svg>
+          </a>
+          <a href="#" aria-label="Instagram">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line></svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Columna 2: Enlaces Rápidos -->
+      <div class="footer-col">
+        <h4 class="footer-title">Enlaces Rápidos</h4>
+        <ul class="footer-links">
+          <li><a href="/">Inicio</a></li>
+          <li><a href="/tienda">Tienda</a></li>
+          <li><a href="/blog">Blog</a></li>
+          <li><a href="/nosotros">Nosotros</a></li>
+          <li><a href="/contacto">Contacto</a></li>
+        </ul>
+      </div>
+
+      <!-- Columna 3: Categorías Populares -->
+      <div class="footer-col">
+        <h4 class="footer-title">Categorías Populares</h4>
+        <ul class="footer-links">
+          <li><a href="/tienda?categoria=tecnologia">Tecnología</a></li>
+          <li><a href="/tienda?categoria=oficina">Oficina Premium</a></li>
+          <li><a href="/tienda?categoria=lifestyle">Lifestyle</a></li>
+          <li><a href="/blog/categorias">Noticias & Tendencias</a></li>
+          <li><a href="/blog/categorias">Análisis Profesionales</a></li>
+        </ul>
+      </div>
+
+      <!-- Columna 4: Newsletter -->
+      <div class="footer-col newsletter-col">
+        <h4 class="footer-title">Suscripción al Newsletter</h4>
+        <p class="text-sm text-muted mb-4">
+          Únete para recibir noticias, artículos y ofertas exclusivas directamente en tu bandeja de entrada.
+        </p>
+        <form class="newsletter-form">
+          <input type="email" placeholder="Tu correo electrónico" required class="input-field" />
+          <button type="submit" class="btn btn-primary btn-full mt-2">Suscribirse</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="footer-bottom mt-16 pt-8 border-t">
+      <p class="text-sm text-muted text-center">
+        &copy; {new Date().getFullYear()} Sanz. Todos los derechos reservados.
+      </p>
+    </div>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    background-color: var(--color-bg-offset);
+    color: var(--color-text-main);
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 3rem;
+  }
+
+  @media (min-width: 768px) {
+    .footer-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .footer-grid {
+      grid-template-columns: 2fr 1fr 1fr 1.5fr;
+      gap: 2rem;
+    }
+  }
+
+  .logo {
+    font-size: 1.5rem;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    color: var(--color-text-main);
+  }
+
+  .logo-accent {
+    color: var(--color-accent);
+  }
+
+  .footer-title {
+    font-size: 1rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+  }
+
+  .footer-links {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .footer-links a {
+    color: var(--color-text-muted);
+    font-size: 0.95rem;
+  }
+
+  .footer-links a:hover {
+    color: var(--color-accent);
+  }
+
+  .social-links {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .social-links a {
+    color: var(--color-text-muted);
+    transition: color 0.2s;
+  }
+
+  .social-links a:hover {
+    color: var(--color-accent);
+  }
+
+  .input-field {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-white);
+    color: var(--color-text-main);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .input-field:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-accent-light);
+  }
+
+  .btn-full {
+    width: 100%;
+  }
+
+  .pt-16 { padding-top: 4rem; }
+  .pb-12 { padding-bottom: 3rem; }
+  .mt-16 { margin-top: 4rem; }
+  .mt-6 { margin-top: 1.5rem; }
+  .mt-4 { margin-top: 1rem; }
+  .mt-2 { margin-top: 0.5rem; }
+  .mb-4 { margin-bottom: 1rem; }
+  .pt-8 { padding-top: 2rem; }
+  
+  .border-t {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .text-sm { font-size: 0.875rem; }
+  .text-muted { color: var(--color-text-muted); }
+  .text-center { text-align: center; }
+  .inline-block { display: inline-block; }
+</style>

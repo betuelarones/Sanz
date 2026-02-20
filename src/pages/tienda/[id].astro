@@ -1,0 +1,552 @@
+---
+import MainLayout from "../../layouts/MainLayout.astro";
+import ProductCard from "../../components/ProductCard.astro";
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  const res = await fetch(
+    "https://panel.sanz.pe/items/store_product?limit=100&sort=-date_created",
+  );
+  const data = await res.json();
+  const products = data.data || [];
+
+  return products.flatMap((prod) => {
+    const props = {
+      productId: prod.store_product_id || prod.id,
+      listData: prod,
+    };
+    const paths = [{ params: { id: props.productId.toString() }, props }];
+    if (prod.slug) {
+      paths.push({ params: { id: prod.slug.toString() }, props });
+    }
+    return paths;
+  });
+}
+
+const { productId, listData } = Astro.props;
+if (!productId) return Astro.redirect("/404");
+
+// Fetch full product detail
+const prodRes = await fetch(
+  `https://panel.sanz.pe/items/store_product/${productId}`,
+);
+const prodData = await prodRes.json();
+const product = prodData.data || listData;
+
+// Fetch product categories
+const catRes = await fetch(
+  `https://panel.sanz.pe/items/store_product_store_product_category?fields[]=store_product_category_store_product_category_id.*&filter[_and][0][store_product_store_product_id]=${productId}`,
+);
+const catData = await catRes.json();
+const productCategories = (catData.data || [])
+  .map((c: any) => c.store_product_category_store_product_category_id)
+  .filter(Boolean);
+
+// Fetch brand if available
+let brand = null;
+if (product.store_product_brand_id) {
+  try {
+    const brandRes = await fetch(
+      `https://panel.sanz.pe/items/store_product_brand/${product.store_product_brand_id}`,
+    );
+    const brandData = await brandRes.json();
+    brand = brandData.data;
+  } catch (e) {
+    console.error("Error fetching brand", e);
+  }
+}
+
+// Fetch related products
+const relatedRes = await fetch(
+  "https://panel.sanz.pe/items/store_product?limit=5&sort=-date_created",
+);
+const relatedData = await relatedRes.json();
+const relatedProducts = (relatedData.data || [])
+  .filter((p: any) => (p.store_product_id || p.id) != productId)
+  .slice(0, 4);
+
+const imageUrl = product.thumbnail
+  ? `https://panel.sanz.pe/assets/${product.thumbnail}`
+  : "/placeholder-product.jpg";
+
+const formattedPrice = new Intl.NumberFormat("es-PE", {
+  style: "currency",
+  currency: "PEN",
+  minimumFractionDigits: 2,
+}).format(product.price || 0);
+
+const galleryImages = [imageUrl, imageUrl, imageUrl]; // Keep 3 for the UI gallery to look nice
+---
+
+<MainLayout title={`${product.title} | Tienda Sanz`}>
+  <div class="breadcrumb text-sm text-muted mb-8">
+    <div class="container py-4">
+      <a href="/">Inicio</a>
+      <span class="mx-2">/</span>
+      <a href="/tienda">Tienda</a>
+      <span class="mx-2">/</span>
+      <span class="text-main font-medium">{product.title}</span>
+    </div>
+  </div>
+
+  <section class="section product-detail-section pt-0">
+    <div class="container layout-split">
+      <!-- Izquierda: Galería (50%) -->
+      <div class="gallery-col">
+        <div class="main-image zoom-effect">
+          <img
+            src={galleryImages[0]}
+            alt={product.title}
+            id="main-product-img"
+          />
+          <button class="zoom-btn" aria-label="Ampliar imagen">🔍</button>
+        </div>
+        <div class="thumbnail-strip">
+          {
+            galleryImages.map((img, i) => (
+              <button
+                class={`thumb-btn ${i === 0 ? "active" : ""}`}
+                aria-label={`Ver imagen ${i + 1}`}
+              >
+                <img src={img} alt={`${product.title} thumbnail`} />
+              </button>
+            ))
+          }
+        </div>
+      </div>
+      <!-- Derecha: Product Info (50%) -->
+      <div class="info-col">
+        {product.code && <span class="badge mb-2">{product.code}</span>}
+
+        <h1 class="product-title">{product.title}</h1>
+
+        <div class="price-block">
+          <span class="current-price">{formattedPrice}</span>
+          {
+            product.cost_price && (
+              <span class="original-price text-muted line-through">
+                {new Intl.NumberFormat("es-PE", {
+                  style: "currency",
+                  currency: "PEN",
+                }).format(product.cost_price)}
+              </span>
+            )
+          }
+        </div>
+
+        <div class="product-description text-muted">
+          <p>{product.summary || "Sin descripción resumida disponible."}</p>
+        </div>
+
+        <!-- Selector de Variantes (Mockup) -->
+        <div class="variants-block">
+          <div class="variant-group">
+            <span class="variant-label text-sm font-medium">Tamaño</span>
+            <div class="variant-options">
+              <button class="variant-btn">30ml</button>
+              <button class="variant-btn active">50ml</button>
+              <button class="variant-btn">100ml</button>
+            </div>
+          </div>
+          <div class="variant-group mt-4">
+            <span class="variant-label text-sm font-medium"
+              >Frecuencia de entrega</span
+            >
+            <div class="variant-options">
+              <button class="variant-btn active">Una vez</button>
+              <button class="variant-btn">Suscripción (-10%)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón Prominente -->
+        <div class="actions-block mt-8">
+          <div class="qty-selector">
+            <button class="qty-btn">-</button>
+            <input type="number" value="1" min="1" class="qty-input" />
+            <button class="qty-btn">+</button>
+          </div>
+          <button class="btn btn-primary btn-lg cta-btn">
+            Añadir al carrito
+          </button>
+        </div>
+
+        <div class="product-meta mt-8 pt-6 border-t font-sm text-muted">
+          {
+            product.sku && (
+              <p>
+                <strong>SKU:</strong> {product.sku}
+              </p>
+            )
+          }
+          {
+            brand && (
+              <p>
+                <strong>Marca:</strong> {brand.name}
+              </p>
+            )
+          }
+          <p>
+            <strong>Categorías:</strong>
+            {
+              productCategories.length > 0
+                ? productCategories
+                    .map((c: any) => c.title || c.name || `Cat ${c.id}`)
+                    .join(", ")
+                : "Sin categoría"
+            }
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Descripción Larga (Tabs Mock) -->
+  <section class="section border-t bg-offset pb-12 pt-12">
+    <div class="container container-md">
+      <div class="tabs-header text-center mb-8">
+        <button class="tab-btn active font-medium text-lg"
+          >Descripción Detallada</button
+        >
+        <button class="tab-btn text-muted text-lg mx-6">Ingredientes</button>
+        <button class="tab-btn text-muted text-lg">Envío & Devoluciones</button>
+      </div>
+      <div class="tab-content body-content">
+        <Fragment
+          set:html={product.description ||
+            "<p>No hay información adicional.</p>"}
+        />
+      </div>
+    </div>
+  </section>
+
+  <!-- Related Products -->
+  <section class="section">
+    <div class="container">
+      <h2 class="section-title text-center mb-12">
+        También te podría interesar
+      </h2>
+      <div class="related-grid">
+        {
+          relatedProducts.map((p) => (
+            <ProductCard
+              id={p.store_product_id || p.id}
+              title={p.title}
+              price={p.price}
+              thumbnail={p.thumbnail}
+              slug={p.slug}
+            />
+          ))
+        }
+      </div>
+    </div>
+  </section>
+</MainLayout>
+
+<style>
+  .breadcrumb {
+    background-color: var(--color-white);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .mx-2 {
+    margin-left: 0.5rem;
+    margin-right: 0.5rem;
+  }
+  .py-4 {
+    padding-top: 1rem;
+    padding-bottom: 1rem;
+  }
+  .text-main {
+    color: var(--color-text-main);
+  }
+  .font-medium {
+    font-weight: 500;
+  }
+  .font-sm {
+    font-size: 0.875rem;
+  }
+  .text-lg {
+    font-size: 1.125rem;
+  }
+  .mx-6 {
+    margin-left: 1.5rem;
+    margin-right: 1.5rem;
+  }
+
+  /* 50/50 Split */
+  .layout-split {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 3rem;
+  }
+
+  @media (min-width: 992px) {
+    .layout-split {
+      grid-template-columns: 1fr 1fr;
+      gap: 5rem;
+    }
+  }
+
+  /* Gallery (Left) */
+  .gallery-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .main-image {
+    position: relative;
+    border-radius: var(--radius-lg);
+    background-color: var(--color-bg-offset);
+    overflow: hidden;
+    aspect-ratio: 4/5;
+  }
+
+  .main-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .zoom-effect {
+    cursor: crosshair;
+  }
+
+  .zoom-btn {
+    position: absolute;
+    bottom: 1rem;
+    right: 1rem;
+    background: var(--color-white);
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-md);
+    cursor: pointer;
+  }
+
+  .thumbnail-strip {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .thumb-btn {
+    width: 80px;
+    height: 100px;
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    border: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .thumb-btn.active {
+    border-color: var(--color-accent);
+  }
+
+  .thumb-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  /* Info (Right) */
+  .product-title {
+    font-size: 2.5rem;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+    letter-spacing: -0.02em;
+  }
+
+  .price-block {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+
+  .current-price {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--color-accent);
+  }
+
+  .line-through {
+    text-decoration: line-through;
+    font-size: 1.25rem;
+  }
+
+  .product-description {
+    font-size: 1.125rem;
+    line-height: 1.6;
+    margin-bottom: 2rem;
+    padding-bottom: 2rem;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  /* Variants */
+  .variant-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .variant-options {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .variant-btn {
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-white);
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+
+  .variant-btn:hover {
+    border-color: var(--color-text-muted);
+  }
+
+  .variant-btn.active {
+    border-color: var(--color-text-main);
+    background-color: var(--color-text-main);
+    color: var(--color-white);
+  }
+
+  /* Actions */
+  .actions-block {
+    display: flex;
+    gap: 1rem;
+  }
+
+  .qty-selector {
+    display: flex;
+    align-items: center;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    overflow: hidden;
+  }
+
+  .qty-btn {
+    padding: 0.75rem 1rem;
+    font-size: 1.25rem;
+    color: var(--color-text-main);
+    transition: background 0.2s;
+  }
+
+  .qty-btn:hover {
+    background-color: var(--color-bg-offset);
+  }
+
+  .qty-input {
+    width: 3rem;
+    text-align: center;
+    border: none;
+    font-weight: 600;
+    font-size: 1.1rem;
+    outline: none;
+  }
+
+  .cta-btn {
+    flex-grow: 1;
+    font-size: 1.125rem;
+    box-shadow: var(--shadow-md);
+  }
+
+  .cta-btn:hover {
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-2px);
+  }
+
+  .btn-lg {
+    padding: 1rem 2rem;
+  }
+
+  .mb-8 {
+    margin-bottom: 2rem;
+  }
+  .mb-2 {
+    margin-bottom: 0.5rem;
+  }
+  .mb-12 {
+    margin-bottom: 3rem;
+  }
+  .mt-4 {
+    margin-top: 1rem;
+  }
+  .mt-8 {
+    margin-top: 2rem;
+  }
+  .pt-6 {
+    padding-top: 1.5rem;
+  }
+  .pt-0 {
+    padding-top: 0;
+  }
+  .pt-12 {
+    padding-top: 3rem;
+  }
+  .pb-12 {
+    padding-bottom: 3rem;
+  }
+
+  .border-t {
+    border-top: 1px solid var(--color-border);
+  }
+
+  /* Body Content */
+  .body-content {
+    max-width: 800px;
+    margin: 0 auto;
+    font-size: 1.1rem;
+    line-height: 1.8;
+    color: var(--color-text-muted);
+  }
+
+  .body-content p {
+    margin-bottom: 1.5rem;
+  }
+  .body-content ul {
+    padding-left: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .body-content li {
+    margin-bottom: 0.5rem;
+  }
+
+  .tab-btn {
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    color: var(--color-text-main);
+    border-color: var(--color-text-main);
+  }
+
+  .related-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 2rem;
+  }
+
+  @media (min-width: 640px) {
+    .related-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .related-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+</style>
